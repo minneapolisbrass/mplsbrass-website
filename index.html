@@ -129,14 +129,9 @@ footer a{color:inherit;text-decoration:underline}.nextbar{background:var(--brass
     <div class="wrap">
       <h2>Concerts</h2>
       <div id="next-concert"><p class="lede">Our next performance:</p>
-      <dl class="facts">
-        <div><dt>When</dt><dd>Sunday, November 22, 2026, at 2 pm</dd></div>
-        <div><dt>Where</dt><dd>St. John’s Lutheran Church<br>4842 Nicollet Ave, Minneapolis, MN 55419<br><a href="https://goo.gl/maps/YbtfexUFUqFXzASD6" target="_blank" rel="noopener">Get directions</a></dd></div>
-        <div><dt>Parking</dt><dd>The lot is north of the building, reached from Rustic Lodge Ave off Nicollet Ave.</dd></div>
-        <div><dt>Admission</dt><dd>Free. A freewill donation is suggested. <a href="https://www.zeffy.com/en-US/donation-form/give-to-bring-live-music-to-the-community" target="_blank" rel="noopener">Give online</a></dd></div>
-      </dl>
-      <p style="margin:1.5rem 0 0"><a class="btn ghost" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=Minneapolis+Brass+Ensemble+Concert&amp;dates=20261122T140000/20261122T153000&amp;ctz=America/Chicago&amp;location=St.+John%27s+Lutheran+Church%2C+4842+Nicollet+Ave%2C+Minneapolis%2C+MN+55419&amp;details=Free+admission%3B+freewill+donation+suggested.">Add to calendar</a></p></div>
-      <div id="save-dates" hidden><h3>Save the dates</h3><ul id="save-dates-list"></ul><p class="muted">These dates are tentative. Times and programs will be posted here.</p></div>
+      <dl class="facts" id="nc-facts"></dl>
+      <p style="margin:1.5rem 0 0"><a class="btn ghost" id="nc-cal" target="_blank" rel="noopener" href="#">Add to calendar</a></p></div>
+      <div id="save-dates" hidden><h3>Save the dates</h3><ul id="save-dates-list"></ul><p class="muted" id="save-dates-note">Dates marked tentative may change. Times and programs will be posted here.</p></div>
       <p class="lede" id="more-note" style="margin-top:2rem">More concerts will be announced here as they are scheduled.</p>
     </div>
   </section>
@@ -238,8 +233,8 @@ footer a{color:inherit;text-decoration:underline}.nextbar{background:var(--brass
 <script>
 (function(){
   var concerts=[
-    {y:2026,m:11,d:22,time:"2 pm",place:"St. John’s Lutheran Church",confirmed:true},
-    {y:2027,m:3,d:7,place:"St. John’s Lutheran Church",confirmed:false},
+    {y:2026,m:11,d:22,time:"2 pm",sh:14,place:"St. John’s Lutheran Church",confirmed:true,block:true},
+    {y:2027,m:3,d:14,time:"noon",sh:12,place:"St. John’s Lutheran Church",confirmed:true,block:true},
     {y:2027,m:5,d:2,place:"St. John’s Lutheran Church",confirmed:false}
   ];
   var now=new Date();
@@ -248,17 +243,35 @@ footer a{color:inherit;text-decoration:underline}.nextbar{background:var(--brass
   var upcoming=concerts.filter(function(c){return new Date(c.y,c.m-1,c.d,23,59,59)>=now;});
   var $=function(id){return document.getElementById(id);};
   var confirmed=upcoming.filter(function(c){return c.confirmed;});
-  var tentative=upcoming.filter(function(c){return !c.confirmed;});
+  var featured=upcoming.filter(function(c){return c.block;})[0];
+  var listed=upcoming.filter(function(c){return c!==featured;});
+  var ADDR="4842 Nicollet Ave, Minneapolis, MN 55419",MAP="https://goo.gl/maps/YbtfexUFUqFXzASD6";
   var next=upcoming[0];
   if(next){
-    $("nextbar-text").textContent=next.confirmed?label(next)+", "+next.time+", "+next.place:label(next)+", "+next.place+", time to be announced (date tentative)";
+    $("nextbar-text").textContent=next.confirmed?label(next)+", "+next.time+", "+next.place:label(next)+", "+(next.time?next.time+", ":"")+next.place+(next.time?"":", time to be announced")+" (date tentative)";
     $("nextbar").hidden=false;
   }
-  $("next-concert").hidden=confirmed.length===0;
-  if(tentative.length){
-    var ul=$("save-dates-list");
-    tentative.forEach(function(c){var li=document.createElement("li");li.textContent=label(c)+" — "+c.place+", time to be announced";ul.appendChild(li);});
+  $("next-concert").hidden=!featured;
+  if(featured){
+    var f=featured,pd=function(n){return (n<10?"0":"")+n;};
+    var ymd=f.y+pd(f.m)+pd(f.d);
+    $("nc-facts").innerHTML='<div><dt>When</dt><dd>'+label(f)+', at '+f.time+'</dd></div>'
+      +'<div><dt>Where</dt><dd>'+f.place+'<br>'+ADDR+'<br><a href="'+MAP+'" target="_blank" rel="noopener">Get directions</a></dd></div>'
+      +'<div><dt>Parking</dt><dd>The lot is north of the building, reached from Rustic Lodge Ave off Nicollet Ave.</dd></div>'
+      +'<div><dt>Admission</dt><dd>Free. A freewill donation is suggested. <a href="https://www.zeffy.com/en-US/donation-form/give-to-bring-live-music-to-the-community" target="_blank" rel="noopener">Give online</a></dd></div>';
+    $("nc-cal").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Minneapolis+Brass+Ensemble+Concert&dates="+ymd+"T"+pd(f.sh)+"0000/"+ymd+"T"+pd(f.sh+1)+"0000&ctz=America/Chicago&location="+encodeURIComponent(f.place+", "+ADDR)+"&details="+encodeURIComponent("Free admission; freewill donation suggested.");
+  }
+  if(listed.length){
+    var ul=$("save-dates-list"),anyTent=false;
+    listed.forEach(function(c){
+      var li=document.createElement("li");
+      li.appendChild(document.createTextNode(label(c)+" — "+(c.time?c.time:"time to be announced")+", "+c.place+", "+ADDR+(c.confirmed?"":" (tentative)")+" · "));
+      var a=document.createElement("a");a.href=MAP;a.target="_blank";a.rel="noopener";a.textContent="Get directions";
+      li.appendChild(a);ul.appendChild(li);
+      if(!c.confirmed)anyTent=true;
+    });
     $("save-dates").hidden=false;
+    $("save-dates-note").hidden=!anyTent;
   }
   $("more-note").textContent=upcoming.length===0?"No concerts are on the calendar right now. New dates will be announced here.":"More concerts will be announced here as they are scheduled.";
 })();
